@@ -375,6 +375,27 @@ var FTParamEstimator = (function () {
     }
   }
 
+  // ---- DeepSeek Sparse Attention on MLA (arXiv:2508.02524) ----
+  // MLA trunk (q_a RMSNorm, q_b, kv_a with MQA rope, kv_a RMSNorm, kv_b,
+  // o_proj; all bias-free) + lightning indexer (wq_b, wk, k_norm, weights)
+  // only on the "full" layer of each shared-indexer group (arXiv:2603.12201).
+  function dsaParams(m, H, nH, full) {
+    var nHd = toNum(pick(m, 'attention.dsa.num_heads', 'dsa_num_heads', nH), nH) || nH;
+    var nope = toNum(pick(m, 'attention.dsa.qk_nope_head_dim', 'dsa_qk_nope_head_dim', 128), 128);
+    var rope = toNum(pick(m, 'attention.dsa.qk_rope_head_dim', 'dsa_qk_rope_head_dim', 64), 64);
+    var vd = toNum(pick(m, 'attention.dsa.v_head_dim', 'dsa_v_head_dim', 128), 128);
+    var rkv = toNum(pick(m, 'attention.dsa.latent_rank', 'dsa_latent_rank', Math.max(1, Math.floor(H / 2))), Math.max(1, Math.floor(H / 2)));
+    var rq = toNum(pick(m, 'attention.dsa.q_lora_rank', 'dsa_q_lora_rank', Math.max(1, Math.floor(H / 3))), Math.max(1, Math.floor(H / 3)));
+    var ni = toNum(pick(m, 'attention.dsa.index_n_heads', 'dsa_index_n_heads', 32), 32);
+    var di = toNum(pick(m, 'attention.dsa.index_head_dim', 'dsa_index_head_dim', 128), 128);
+    var trunk = H * rq + rq + rq * nHd * (nope + rope)
+      + H * (rkv + rope) + rkv
+      + rkv * nHd * (nope + vd)
+      + nHd * vd * H;
+    if (!full) return trunk;
+    return trunk + (rq * ni * di + H * di + 2 * di + H * ni);
+  }
+
   function normParams(normType, H) {
     switch (normType) {
       case 'layer_norm': return 2 * H;
@@ -480,6 +501,11 @@ var FTParamEstimator = (function () {
     var hlBegin = toNum(pick(m, 'mhc.hyperloop_begin_layers', 'mhc_hyperloop_begin_layers', 0), 0);
     var hlEnd = toNum(pick(m, 'mhc.hyperloop_end_layers', 'mhc_hyperloop_end_layers', 0), 0);
     var hlRp = String(pick(m, 'mhc.hyperloop_res_parameterization', 'mhc_hyperloop_res_parameterization', 'diagonal') || 'diagonal').toLowerCase();
+    var loopBegin = toNum(pick(m, 'loop.begin_layers', 'loop_begin_layers', 0), 0);
+    var loopEnd = toNum(pick(m, 'loop.end_layers', 'loop_end_layers', 0), 0);
+    if (hyperloop) { loopBegin = hlBegin; loopEnd = hlEnd; }
+    var dampGates = toBool(pick(m, 'loop.damp_gates', 'loop_damp_gates', false), false);
+    var dsaGroup = Math.max(1, toNum(pick(m, 'attention.dsa.indexer_group_size', 'dsa_indexer_group_size', 1), 1));
     var resType = String(pick(m, 'residuals.type', 'residual_type', 'standard') || 'standard').toLowerCase();
     var nBlocks = toNum(pick(m, 'residuals.block_attn.num_blocks', 'block_attn_num_blocks', 8), 8);
 
@@ -544,8 +570,19 @@ var FTParamEstimator = (function () {
     var expertPer = ffnBodyParams(expertInner, expertH, fA);
     var sharedPer = ffnBodyParams(H, sharedH, fA);
     var pAttn = 0, pFfn = 0, pNorm = 0, pMhc = 0, pRouter = 0;
+    var dsaRun = 0;                      // consecutive dsa layers in the segment
+    var coreStart = Math.max(0, nL - loopEnd);
     for (var li = 0; li < nL; li++) {
-      pAttn += mixerParams(expanded[li], m, H, nH, nKv, fH, normType, bitnetOn);
+      if (li === loopBegin || li === coreStart) dsaRun = 0; // new loop cycle context
+      var layerT = expanded[li];
+      if (layerT === 'dsa') {
+        var full = dsaGroup <= 1 || (dsaRun % dsaGroup === 0);
+        pAttn += dsaParams(m, H, nH, full);
+        dsaRun += 1;
+      } else {
+        dsaRun = 0;
+        pAttn += mixerParams(layerT, m, H, nH, nKv, fH, normType, bitnetOn);
+      }
       var isMoeLayer = moe && li >= moeDense && ((li - moeDense) % moeFreq === 0);
       if (isMoeLayer) {
         pFfn += nE * expertPer;          // routed experts
@@ -586,9 +623,10 @@ var FTParamEstimator = (function () {
 
     // ---- Residual module (AttnRes) ----
     var pRes = 0;
-    var logical = nL * loops;
+    var logical = nL + (loops - 1) * (nL - loopBegin - loopEnd);
     if (resType === 'full_attn') pRes = logical * H;
     else if (resType === 'block_attn') pRes = nBlocks * H;
+    if (dampGates && loops >= 2) pRes += loops * H * (H + 1); // loop_damp_gates
 
     // ---- Heads ----
     var head = 0;
@@ -639,6 +677,8 @@ var FTParamEstimator = (function () {
     if (moe) notes.push('MoE: ' + nE + ' experts, width ' + expertH + (latentOn ? ', latent ' + latentDim : '') + (sharedN ? ', ' + sharedN + ' shared' : ''));
     if (dyn) notes.push('dynamic embeddings (EELBERT): no input table');
     if (loops > 1) notes.push(loops + ' loops (weights reused)');
+    if (loopBegin || loopEnd) notes.push('Loop ' + loopBegin + 'L/' + (nL - loopBegin - loopEnd) + 'Lx' + loops + '/' + loopEnd + 'L' + (dampGates ? ', damp gates' : ''));
+    else if (dampGates) notes.push('damp gates');
     if (mhcEnabled && hyperloop) notes.push('Hyperloop ' + (hlBegin || hlEnd ? hlBegin + 'L→' + (nL - hlBegin - hlEnd) + 'L(x' + loops + ')→' + hlEnd + 'L' : 'x' + loops) + ', n=' + mhcN + ', H^res=' + hlRp);
     else if (mhcEnabled) notes.push('mHC n=' + mhcN);
     if (resType !== 'standard') notes.push('residual: ' + resType);

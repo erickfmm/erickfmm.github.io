@@ -29,3 +29,8 @@ frankenstein-transformer/experiments/*/data/
 
 __pycache__/
 *.pyc
+
+# Round 3 ships its small atlas payload (210 KB) next to the page so the
+# interactive matrix works without an external bucket.
+!frankenstein-transformer/experiments/3/data/
+!frankenstein-transformer/experiments/3/data/**

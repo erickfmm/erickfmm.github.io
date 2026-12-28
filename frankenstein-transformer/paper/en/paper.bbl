@@ -1,4 +1,4 @@
-\begin{thebibliography}{195}
+\begin{thebibliography}{201}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -47,6 +47,11 @@ Ben Anson and Laurence Aitchison.
 \newblock Controlling changes to attention logits, 2025.
 \newblock URL \url{https://arxiv.org/abs/2511.21377}.
 \newblock QuacK: parameter-dependent query/key learning rates.
+
+\bibitem[{arXiv:2603.12201}(2026)]{crosslayer_topk_2026}
+{arXiv:2603.12201}.
+\newblock Cross-layer top-$k$ sharing for sparse attention, 2026.
+\newblock URL \url{https://arxiv.org/abs/2603.12201}.
 
 \bibitem[authors(2026)]{anon2026anon}
 Anonymous authors.
@@ -199,9 +204,20 @@ Zihang Dai, Zhilin Yang, Yiming Yang, Jaime Carbonell, Quoc~V. Le, and Ruslan
 \newblock \doi{10.18653/v1/P19-1285}.
 \newblock URL \url{https://arxiv.org/abs/1906.08237}.
 
-\bibitem[{DeepSeek-AI}(2024)]{deepseek2024v3}
+\bibitem[{DeepSeek-AI}(2024{\natexlab{a}})]{deepseek2024v2}
 {DeepSeek-AI}.
-\newblock {DeepSeek-V3} technical report, 2024.
+\newblock {DeepSeek-V2}: A strong, economical, and efficient mixture-of-experts
+  language model, 2024{\natexlab{a}}.
+
+\bibitem[{DeepSeek-AI}(2024{\natexlab{b}})]{deepseek2024v3}
+{DeepSeek-AI}.
+\newblock {DeepSeek-V3} technical report, 2024{\natexlab{b}}.
+
+\bibitem[{DeepSeek-AI}(2025)]{deepseekv32_2025}
+{DeepSeek-AI}.
+\newblock {DeepSeek-V3.2}: Boosting long-context efficiency with {DeepSeek}
+  sparse attention, 2025.
+\newblock URL \url{https://arxiv.org/abs/2508.02524}.
 
 \bibitem[{DeepSeek-AI}(2026{\natexlab{a}})]{deepseek2026v4}
 {DeepSeek-AI}.
@@ -344,6 +360,12 @@ Benyamin Ghojogh and Ali Ghodsi.
 \newblock HAL preprint hal-04694956, 2024.
 \newblock URL \url{https://hal.science/hal-04694956v1}.
 \newblock University of Waterloo.
+
+\bibitem[{GLM-5-Team}(2026)]{glm5report2026}
+{GLM-5-Team}.
+\newblock {GLM-5}: from vibe coding to agentic engineering, 2026.
+\newblock URL \url{https://arxiv.org/abs/2602.15763}.
+\newblock Z.ai technical report; base model of the GLM-5.4 Loop Transformer.
 
 \bibitem[Glorot et~al.(2011)Glorot, Bordes, and Bengio]{glorot2011softplus}
 Xavier Glorot, Antoine Bordes, and Yoshua Bengio.
@@ -1238,6 +1260,11 @@ Zhenda Xie, Yixuan Wei, Huanqi Cao, Chenggang Zhao, Chengqi Deng, Jiashi Li,
 \newblock mhc: Manifold-constrained hyper-connections, 2025.
 \newblock URL \url{https://arxiv.org/abs/2512.24880}.
 
+\bibitem[Yang et~al.()Yang, Lee, Nowak, and Papailiopoulos]{yang_looped_2024}
+Liu Yang, Kangwook Lee, Robert Nowak, and Dimitris Papailiopoulos.
+\newblock Looped transformers are better at learning learning algorithms.
+\newblock URL \url{http://arxiv.org/abs/2311.12424}.
+
 \bibitem[Yang et~al.(2023)Yang, Wang, et~al.]{yang_gla_2023}
 Songlin Yang, Bailin Wang, et~al.
 \newblock Gated linear attention transformers with hardware-efficient training,
@@ -1288,6 +1315,13 @@ Manzil Zaheer, Guru Guruganesh, Kumar~Avinava Dubey, Joshua Ainslie, Chris
 \newblock In \emph{Advances in Neural Information Processing Systems}, 2020.
 \newblock \doi{10.48550/ARXIV.2007.14062}.
 \newblock URL \url{https://arxiv.org/abs/2007.14062}.
+
+\bibitem[{Z.ai}(2026)]{glm54_blog_2026}
+{Z.ai}.
+\newblock {GLM-5.4}: Toward generalized coding with our first loop transformer,
+  2026.
+\newblock URL \url{https://z.ai/blog/glm-5.4}.
+\newblock Research blog, 23 November 2026.
 
 \bibitem[Zeitoun et~al.(2026)Zeitoun, Torroba-Hennigen, and
   Kim]{zeitoun_hyperloop_2026}
